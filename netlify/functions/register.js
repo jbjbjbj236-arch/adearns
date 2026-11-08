@@ -13,7 +13,11 @@ export const handler = async (event) => {
     return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON body" }) };
   }
 
-  const { username, password, email, phone, country } = body;
+  const username = body.username;
+  const password = body.password;
+  const email = body.email;
+  const phone = body.phone || "";
+  const country = body.country || "Other";
 
   if (!username || !password) {
     return {
@@ -32,7 +36,7 @@ export const handler = async (event) => {
     return { statusCode: 409, body: JSON.stringify({ error: "Username already taken" }) };
   }
 
-  const hashed = await bcrypt.hash(password, 10);
+  const hashedPassword = await bcrypt.hash(password, 10);
 
   const referral_code = Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -40,7 +44,7 @@ export const handler = async (event) => {
     sql: `INSERT INTO users
             (username, email, password, phone, country, balance, watched_ads, orders, referrals, referral_code)
           VALUES (?, ?, ?, ?, ?, 0, '[]', '[]', '[]', ?)`,
-    args: [username, email, hashed, phone, country, referral_code],
+    args: [username, email, hashedPassword, phone, country, referral_code],
   });
 
   const result = await db.execute({
