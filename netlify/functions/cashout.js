@@ -8,23 +8,24 @@ const corsHeaders = {
 };
 
 exports.handler = async (event) => {
-  if (event.httpMethod === "OPTIONS") {
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: "",
-    };
-  }
-
-  if (event.httpMethod !== "POST") {
-    return {
-      statusCode: 405,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: "Method not allowed" }),
-    };
-  }
-
   try {
+    // Handle CORS preflight.
+    if (event.httpMethod === "OPTIONS") {
+      return {
+        statusCode: 200,
+        headers: corsHeaders,
+        body: "",
+      };
+    }
+
+    if (event.httpMethod !== "POST") {
+      return {
+        statusCode: 405,
+        headers: corsHeaders,
+        body: JSON.stringify({ error: "Method not allowed" }),
+      };
+    }
+
     const {
       username,
       amount,
@@ -55,18 +56,22 @@ exports.handler = async (event) => {
           amount,
           payout_details,
           phone,
-          country
-        ) VALUES (?, ?, ?, ?, ?)
+          country,
+          created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
       `,
       args: [
-        username,
-        amount,
-        payout_details,
+        String(username),
+        Number(amount),
+        String(payout_details),
         phone || null,
         country || "Other",
+        Date.now(),
       ],
     });
 
+    // Optional Telegram notification.
     if (process.env.BOT_TOKEN && process.env.CHAT_ID) {
       try {
         await fetch(
@@ -79,12 +84,10 @@ exports.handler = async (event) => {
             body: JSON.stringify({
               chat_id: process.env.CHAT_ID,
               text:
-                "Cashout: " +
-                payout_details +
-                " | Phone: " +
-                (phone || "") +
-                " | Country: " +
-                (country || ""),
+                "Cashout request: " +
+                username +
+                " | Amount: " +
+                amount,
             }),
           }
         );
@@ -98,13 +101,16 @@ exports.handler = async (event) => {
       headers: corsHeaders,
       body: JSON.stringify({ success: true }),
     };
+
   } catch (err) {
     console.error("Cashout error:", err);
 
     return {
       statusCode: 500,
       headers: corsHeaders,
-      body: JSON.stringify({ error: err.message }),
+      body: JSON.stringify({
+        error: err.message,
+      }),
     };
   }
 };
