@@ -24,7 +24,7 @@ export const handler = async (event) => {
 
   // Check for existing user
   const existing = await db.execute({
-    sql: "SELECT id FROM users WHERE username = ?",
+    sql: "SELECT username FROM users WHERE username = ?",
     args: [username],
   });
 
