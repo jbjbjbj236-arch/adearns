@@ -1,32 +1,20 @@
 const { db } = require("./db");
-const crypto = require("crypto");
+const bcrypt = require("bcryptjs");
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+const headers = {
   "Content-Type": "application/json",
 };
 
 exports.handler = async (event) => {
+  if (event.httpMethod !== "POST") {
+    return {
+      statusCode: 405,
+      headers,
+      body: JSON.stringify({ error: "Method not allowed" }),
+    };
+  }
+
   try {
-    // Handle CORS preflight before processing the request.
-    if (event.httpMethod === "OPTIONS") {
-      return {
-        statusCode: 200,
-        headers: corsHeaders,
-        body: "",
-      };
-    }
-
-    if (event.httpMethod !== "POST") {
-      return {
-        statusCode: 405,
-        headers: corsHeaders,
-        body: JSON.stringify({ error: "Method not allowed" }),
-      };
-    }
-
     const {
       username,
       email,
@@ -39,18 +27,50 @@ exports.handler = async (event) => {
     if (!username || !email || !password) {
       return {
         statusCode: 400,
-        headers: corsHeaders,
+        headers,
         body: JSON.stringify({
           error: "Username, email, and password are required",
         }),
       };
     }
 
-    const hashedPassword = crypto
-      .createHash("sha256")
-      .update(password)
-      .digest("hex");
+    const cleanUsername = String(username).trim();
+    const cleanEmail = String(email).trim().toLowerCase();
 
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanUsername)) {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ error: "Invalid username" }),
+      };
+    }
+
+    if (String(password).length < 8) {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({
+          error: "Password must be at least 8 characters",
+        }),
+      };
+    }
+
+    const existing = await db.execute({
+      sql: "SELECT username FROM users WHERE username = ? OR email = ? LIMIT 1",
+      args: [cleanUsername, cleanEmail],
+    });
+
+    if (existing.rows.length > 0) {
+      return {
+        statusCode: 409,
+        headers,
+        body: JSON.stringify({
+          error: "Username or email already exists",
+        }),
+      };
+    }
+
+    const hashedPassword = await bcrypt.hash(String(password), 10);
     const joined = Date.now();
 
     await db.execute({
@@ -74,25 +94,24 @@ exports.handler = async (event) => {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       args: [
-        String(username),
-        String(email),
+        cleanUsername,
+        cleanEmail,
         hashedPassword,
         10.00,
-        country == null ? "Other" : String(country),
-        phone == null ? null : String(phone),
+        country ? String(country) : "Other",
+        phone ? String(phone) : null,
         joined,
         0,
         0,
         0,
-        JSON.stringify([]),
+        JSON.stringify({}),
         referredBy ? String(referredBy) : null,
         JSON.stringify([]),
         JSON.stringify([]),
       ],
     });
 
-    // Credit the referrer after successful registration.
-    if (referredBy) {
+    if (referredBy && String(referredBy) !== cleanUsername) {
       await db.execute({
         sql: `
           UPDATE users
@@ -103,42 +122,36 @@ exports.handler = async (event) => {
       });
     }
 
-    // Telegram notification is optional and must not break registration.
     if (process.env.BOT_TOKEN && process.env.CHAT_ID) {
       try {
         await fetch(
           `https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendMessage`,
           {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               chat_id: process.env.CHAT_ID,
-              text: "New user registered: " + username,
+              text: `New user registered: ${cleanUsername}`,
             }),
           }
         );
-      } catch (telegramError) {
-        console.error("Telegram notification failed:", telegramError);
+      } catch (err) {
+        console.error("Telegram notification failed:", err);
       }
     }
 
     return {
       statusCode: 200,
-      headers: corsHeaders,
+      headers,
       body: JSON.stringify({ success: true }),
     };
-
   } catch (err) {
     console.error("Registration error:", err);
 
     return {
       statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({
-        error: err.message,
-      }),
+      headers,
+      body: JSON.stringify({ error: "Registration failed" }),
     };
   }
 };
