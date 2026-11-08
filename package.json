@@ -1,8 +1,9 @@
 {
-  "name": "adearn",
+  "name": "adearns",
   "version": "1.0.0",
-  "private": true,
+  "type": "module",
   "dependencies": {
-    "@libsql/client": "^0.6.0"
+    "@libsql/client": "^0.14.0",
+    "bcryptjs": "^2.4.3"
   }
 }
