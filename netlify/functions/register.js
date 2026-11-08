@@ -9,23 +9,24 @@ const corsHeaders = {
 };
 
 exports.handler = async (event) => {
-  if (event.httpMethod === "OPTIONS") {
-    return {
-      statusCode: 200,
-      headers: corsHeaders,
-      body: "",
-    };
-  }
-
-  if (event.httpMethod !== "POST") {
-    return {
-      statusCode: 405,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: "Method not allowed" }),
-    };
-  }
-
   try {
+    // Handle CORS preflight before processing the request.
+    if (event.httpMethod === "OPTIONS") {
+      return {
+        statusCode: 200,
+        headers: corsHeaders,
+        body: "",
+      };
+    }
+
+    if (event.httpMethod !== "POST") {
+      return {
+        statusCode: 405,
+        headers: corsHeaders,
+        body: JSON.stringify({ error: "Method not allowed" }),
+      };
+    }
+
     const {
       username,
       email,
@@ -90,6 +91,7 @@ exports.handler = async (event) => {
       ],
     });
 
+    // Credit the referrer after successful registration.
     if (referredBy) {
       await db.execute({
         sql: `
@@ -101,6 +103,7 @@ exports.handler = async (event) => {
       });
     }
 
+    // Telegram notification is optional and must not break registration.
     if (process.env.BOT_TOKEN && process.env.CHAT_ID) {
       try {
         await fetch(
@@ -126,13 +129,16 @@ exports.handler = async (event) => {
       headers: corsHeaders,
       body: JSON.stringify({ success: true }),
     };
+
   } catch (err) {
     console.error("Registration error:", err);
 
     return {
       statusCode: 500,
       headers: corsHeaders,
-      body: JSON.stringify({ error: err.message }),
+      body: JSON.stringify({
+        error: err.message,
+      }),
     };
   }
 };
