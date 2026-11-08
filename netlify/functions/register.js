@@ -1,157 +1,50 @@
 const { db } = require("./db");
-const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 
-const headers = {
-  "Content-Type": "application/json",
-};
+const headers = { "Content-Type": "application/json" };
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
-    return {
-      statusCode: 405,
-      headers,
-      body: JSON.stringify({ error: "Method not allowed" }),
-    };
+    return { statusCode: 405, headers, body: JSON.stringify({ error: "Method not allowed" }) };
   }
 
   try {
-    const {
-      username,
-      email,
-      password,
-      phone,
-      country,
-      referredBy,
-    } = JSON.parse(event.body || "{}");
+    const { username, email, password, phone, country, referredBy } = JSON.parse(event.body || "{}");
 
     if (!username || !email || !password) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({
-          error: "Username, email, and password are required",
-        }),
-      };
+      return { statusCode: 400, headers, body: JSON.stringify({ error: "Missing required fields" }) };
     }
 
-    const cleanUsername = String(username).trim();
+    const cleanUser = String(username).trim();
     const cleanEmail = String(email).trim().toLowerCase();
 
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(cleanUsername)) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ error: "Invalid username" }),
-      };
-    }
-
-    if (String(password).length < 8) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({
-          error: "Password must be at least 8 characters",
-        }),
-      };
-    }
-
-    const existing = await db.execute({
-      sql: "SELECT username FROM users WHERE username = ? OR email = ? LIMIT 1",
-      args: [cleanUsername, cleanEmail],
-    });
-
-    if (existing.rows.length > 0) {
-      return {
-        statusCode: 409,
-        headers,
-        body: JSON.stringify({
-          error: "Username or email already exists",
-        }),
-      };
-    }
-
-    const hashedPassword = await bcrypt.hash(String(password), 10);
+    // Using SHA-256 as you had it before
+    const hashedPassword = crypto.createHash('sha256').update(password).digest('hex');
     const joined = Date.now();
 
     await db.execute({
-      sql: `
-        INSERT INTO users (
-          username,
-          email,
-          password,
-          balance,
-          country,
-          phone,
-          joined,
-          unlocked,
-          checkin_day,
-          story_day,
-          watched_ads,
-          referred_by,
-          referrals,
-          orders
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `,
+      sql: `INSERT INTO users (username, email, password, balance, country, phone, joined, unlocked, watched_ads, referrals, orders) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
-        cleanUsername,
-        cleanEmail,
-        hashedPassword,
-        10.00,
-        country ? String(country) : "Other",
-        phone ? String(phone) : null,
-        joined,
-        0,
-        0,
-        0,
-        JSON.stringify({}),
-        referredBy ? String(referredBy) : null,
-        JSON.stringify([]),
-        JSON.stringify([]),
+        cleanUser, cleanEmail, hashedPassword, 10.00, 
+        String(country || "Other"), String(phone || ""), 
+        joined, 0, "{}", "[]", "[]"
       ],
     });
 
-    if (referredBy && String(referredBy) !== cleanUsername) {
+    // Referral bonus
+    if (referredBy && referredBy !== cleanUser) {
       await db.execute({
-        sql: `
-          UPDATE users
-          SET balance = COALESCE(balance, 0) + 10.00
-          WHERE username = ?
-        `,
+        sql: `UPDATE users SET balance = balance + 10.00 WHERE username = ?`,
         args: [String(referredBy)],
       });
     }
 
-    if (process.env.BOT_TOKEN && process.env.CHAT_ID) {
-      try {
-        await fetch(
-          `https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendMessage`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              chat_id: process.env.CHAT_ID,
-              text: `New user registered: ${cleanUsername}`,
-            }),
-          }
-        );
-      } catch (err) {
-        console.error("Telegram notification failed:", err);
-      }
-    }
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ success: true }),
-    };
+    return { statusCode: 200, headers, body: JSON.stringify({ success: true }) };
   } catch (err) {
-    console.error("Registration error:", err);
-
-    return {
-      statusCode: 500,
-      headers,
-      body: JSON.stringify({ error: "Registration failed" }),
-    };
+    console.error("Register error:", err);
+    if (err.message.includes("UNIQUE constraint failed")) {
+      return { statusCode: 400, headers, body: JSON.stringify({ error: "Username or email already taken" }) };
+    }
+    return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
   }
 };
