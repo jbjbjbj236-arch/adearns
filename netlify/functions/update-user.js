@@ -1,105 +1,41 @@
 const { db } = require("./db");
-
-const ALLOWED_FIELDS = {
-  balance: "balance",
-  watchedAds: "watched_ads",
-  watched_ads: "watched_ads",
-  orders: "orders",
-  checkin_day: "checkin_day",
-  story_day: "story_day",
-  unlocked: "unlocked",
-};
-
-const JSON_FIELDS = new Set([
-  "watched_ads",
-  "orders",
-]);
+const headers = { "Content-Type": "application/json" };
 
 exports.handler = async (event) => {
-  const headers = { "Content-Type": "application/json" };
-
   if (event.httpMethod !== "POST") {
-    return {
-      statusCode: 405,
-      headers,
-      body: JSON.stringify({ error: "Method not allowed" }),
-    };
+    return { statusCode: 405, headers, body: JSON.stringify({ error: "Method not allowed" }) };
   }
 
   try {
     const { username, updates } = JSON.parse(event.body || "{}");
-
-    if (!username || !updates || typeof updates !== "object" ||
-        Array.isArray(updates)) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ error: "Invalid update request" }),
-      };
+    
+    if (!username || !updates) {
+      return { statusCode: 400, headers, body: JSON.stringify({ error: "Missing data" }) };
     }
 
     const fields = [];
     const args = [];
 
+    // Map JS keys to SQLite columns
     for (const [key, value] of Object.entries(updates)) {
-      const column = ALLOWED_FIELDS[key];
-
-      if (!column) continue;
-
-      // Balance changes must go through the authenticated admin endpoint.
-      if (column === "balance" || column === "unlocked") continue;
-
-      fields.push(`${column} = ?`);
-
-      args.push(
-        JSON_FIELDS.has(column) && typeof value !== "string"
-          ? JSON.stringify(value)
-          : value
-      );
+      if (key === 'balance') { fields.push("balance = ?"); args.push(value); }
+      if (key === 'watchedAds') { fields.push("watched_ads = ?"); args.push(JSON.stringify(value)); }
+      if (key === 'orders') { fields.push("orders = ?"); args.push(JSON.stringify(value)); }
+      if (key === 'checkin_day') { fields.push("checkin_day = ?"); args.push(value); }
     }
 
-    if (fields.length === 0) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ error: "No permitted fields to update" }),
-      };
-    }
+    if (fields.length === 0) return { statusCode: 200, headers, body: JSON.stringify({ success: true }) };
 
     args.push(String(username));
 
-    const result = await db.execute({
-      sql: `
-        UPDATE users
-        SET ${fields.join(", ")}
-        WHERE username = ?
-      `,
-      args,
+    await db.execute({
+      sql: `UPDATE users SET ${fields.join(", ")} WHERE username = ?`,
+      args
     });
 
-    if (Number(result.rowsAffected) === 0) {
-      return {
-        statusCode: 404,
-        headers,
-        body: JSON.stringify({ error: "User not found" }),
-      };
-    }
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({
-        success: true,
-        message: "User updated successfully",
-      }),
-    };
+    return { statusCode: 200, headers, body: JSON.stringify({ success: true }) };
   } catch (err) {
-    console.error("Update user error:", err);
-
-    return {
-      statusCode: 500,
-      headers,
-      body: JSON.stringify({ error: "Failed to update user" }),
-    };
+    console.error("Update error:", err);
+    return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
   }
 };
