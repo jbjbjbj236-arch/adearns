@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
 <title>AdEarn — Advertising Rewards Platform</title>
-<meta name="description" content="AdEarn: earn real money watching partner ads, daily check-ins and referrals. $10 signup bonus. Cash out at $45.">
+<meta name="description" content="AdEarn: earn real money watching partner ads, daily check-ins and referrals. $10 signup bonus. Cash out instantly.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
 <script id="aclib" type="text/javascript" src="//acscdn.com/script/aclib.js"></script>
 <script>
@@ -263,13 +263,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
 .ref-box{display:flex;gap:10px;margin-top:12px;}
 .ref-input{flex:1;background:var(--bg);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;color:var(--accent);font-size:.82rem;font-family:monospace;cursor:pointer;}
 
-.timer-wrap{display:none !important;background:var(--surface);border:1px solid rgba(245,185,66,.3);border-radius:var(--radius);padding:20px 22px;margin-bottom:20px;}
-.timer-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
-.timer-label-txt{font-size:.8rem;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
-.timer-digits{font-size:1.5rem;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:-.5px;}
-.timer-bar-track{background:var(--border2);border-radius:999px;height:6px;}
-.timer-bar-fill{background:linear-gradient(90deg,var(--gold),var(--accent));height:6px;border-radius:999px;transition:width 1s linear;}
-.timer-sub{font-size:.74rem;color:var(--muted);margin-top:6px;}
+.timer-wrap{display:none !important;}
 
 .ref-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
 .ref-stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center;}
@@ -319,9 +313,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
 .admin-row .u-name{font-weight:800;}
 .admin-row .u-email{color:var(--muted);font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .admin-row .u-bal{font-weight:800;color:var(--accent);}
-.lock-pill{display:none !important;padding:3px 10px;border-radius:999px;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;}
-.lock-pill.locked{background:rgba(245,185,66,.14);color:var(--gold);border:1px solid rgba(245,185,66,.3);}
-.lock-pill.unlocked{background:rgba(0,214,143,.14);color:var(--accent);border:1px solid rgba(0,214,143,.3);}
+.lock-pill{display:none !important;}
 .adj-wrap{display:flex;gap:6px;align-items:center;}
 .adj-wrap input{width:68px;background:var(--bg);border:1px solid var(--border2);border-radius:8px;padding:6px 8px;color:var(--text);font-size:.82rem;font-family:inherit;outline:none;}
 .adj-wrap input:focus{border-color:var(--purple);}
@@ -338,9 +330,6 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
 .toast.danger{border-color:var(--danger);}
 @keyframes toastIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
 
-/* ═══════════════════════════════════════════════
-   MOBILE RESPONSIVE
-   ═══════════════════════════════════════════════ */
 @media(max-width:900px){
   .admin-table-head{display:none;}
   .admin-row{grid-template-columns:1fr;gap:10px;padding:16px 18px;border-top:2px solid var(--border);}
@@ -490,12 +479,6 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
   .wallet-card-label{font-size:.68rem;}
   .wallet-card-value{font-size:1.5rem;}
 
-  .timer-wrap{padding:16px 18px;margin-bottom:16px;}
-  .timer-top{flex-direction:column;align-items:flex-start;gap:6px;}
-  .timer-label-txt{font-size:.72rem;}
-  .timer-digits{font-size:1.25rem;}
-  .timer-sub{font-size:.68rem;}
-
   .ref-stats{grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;}
   .ref-stat{padding:14px 8px;}
   .ref-stat .val{font-size:1.15rem;}
@@ -601,7 +584,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
 
 <div id="publicView">
   <div class="hero">
-    <div class="hero-pill"><i class="fa-solid fa-bolt"></i> $10 signup bonus · Watch real ads · Cash out at $45</div>
+    <div class="hero-pill"><i class="fa-solid fa-bolt"></i> $10 signup bonus · Watch real ads · Cash out instantly</div>
     <h1>Your attention is<br><em>worth real money.</em></h1>
     <p>Watch partner ad campaigns, check in daily, share stories and grow your network. New members get $10 instantly. No minimum cashout.</p>
     <div class="hero-btns">
@@ -646,8 +629,8 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
       <div class="act-card">
         <div class="act-icon-wrap"><i class="fa-solid fa-user-group"></i></div>
         <h3>Refer friends</h3>
-        <p>Share your unique link. Earn $1.00 when they join and $0.25 on every ad they watch.</p>
-        <div class="act-reward">+$1.00 + 25% share</div>
+        <p>Share your unique link. Earn $10.00 when they join and $0.25 on every ad they watch.</p>
+        <div class="act-reward">+$10.00 + 25% share</div>
       </div>
     </div>
   </section>
@@ -658,8 +641,8 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
     <div class="steps-grid">
       <div class="step-card"><div class="step-num">01</div><h3>Sign up &amp; claim $10</h3><p>Register in under a minute. The $10 signup bonus lands in your balance instantly, no strings attached.</p></div>
       <div class="step-card"><div class="step-num">02</div><h3>Watch ads &amp; earn</h3><p>Open the Watch tab, pick a campaign, complete the view timer. $1.50 credits the moment it ends.</p></div>
-      <div class="step-card"><div class="step-num">03</div><h3>Wait 7 days</h3><p>Earnings lock for 7 days after joining. This keeps the platform clean and blocks abuse. Fully automatic — no action needed.</p></div>
-      <div class="step-card"><div class="step-num">04</div><h3>Cash out at $45</h3><p>Hit $45 minimum, hit Cash Out, enter your card. Payout within 24–48 hours. 0% fee.</p></div>
+      <div class="step-card"><div class="step-num">03</div><h3>Withdraw instantly</h3><p>No waiting periods. No locks. As soon as you have a balance, you can request a cashout.</p></div>
+      <div class="step-card"><div class="step-num">04</div><h3>Cash out</h3><p>Hit Cash Out, enter your details. Payout within 24–48 hours. 0% fee.</p></div>
     </div>
   </section>
 
@@ -668,11 +651,11 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
     <div class="section-title">Transparent terms</div>
     <div class="rules-grid">
       <div class="rule-item"><div class="val">$10</div><div class="lbl">Signup bonus</div></div>
-      <div class="rule-item"><div class="val">$45</div><div class="lbl">Min withdrawal</div></div>
+      <div class="rule-item"><div class="val">$0</div><div class="lbl">Min withdrawal</div></div>
       <div class="rule-item"><div class="val">$1.50</div><div class="lbl">Per ad view</div></div>
       <div class="rule-item"><div class="val">$0.20</div><div class="lbl">Daily check-in</div></div>
       <div class="rule-item"><div class="val">$0.75</div><div class="lbl">Story share</div></div>
-      <div class="rule-item"><div class="val">7 days</div><div class="lbl">Cashout lock</div></div>
+      <div class="rule-item"><div class="val">Instant</div><div class="lbl">Cashout unlock</div></div>
     </div>
   </section>
 
@@ -682,7 +665,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
     <div class="faq-list">
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">What is AdEarn? <span class="faq-ch">›</span></div><div class="faq-a">AdEarn is an advertising rewards platform. Members earn for watching partner ads, checking in daily, sharing stories and referring friends. Rewards are paid by card or USDT on BEP20.</div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Is AdEarn free? <span class="faq-ch">›</span></div><div class="faq-a">Yes. No joining fee, no deposit, no subscription. New members receive a $10 signup bonus instantly. All rewards come from advertising revenue.</div></div>
-      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Why is there a 7-day lock? <span class="faq-ch">›</span></div><div class="faq-a">New accounts lock earnings for 7 days from registration. This filters bot accounts and prevents duplicate abuse. After 7 days your balance is fully withdrawable once you hit $45.</div></div>
+      <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Is there a lock? <span class="faq-ch">›</span></div><div class="faq-a">No. We removed the 7-day lock. As soon as you earn a balance, you can cash out.</div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Do I need to disable my ad blocker? <span class="faq-ch">›</span></div><div class="faq-a">Yes. Ad earnings are funded by real ads. If an ad blocker is detected the Watch tab rewards are disabled until you disable it and reload the page.</div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How does the referral system work? <span class="faq-ch">›</span></div><div class="faq-a">Share your unique link from the Referrals tab. Earn $10.00 when someone registers and $0.25 for every ad they watch. Referrals don't expire.</div></div>
       <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">What will AdEarn never ask for? <span class="faq-ch">›</span></div><div class="faq-a">AdEarn staff will never message you first and will never ask for your password, OTP or wallet seed phrase. Anyone who does is impersonating AdEarn.</div></div>
@@ -778,14 +761,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
 
     <div class="dtab-panel active" id="tabOverview">
       <div id="overviewLock" class="lock-banner warn" style="display:none;"></div>
-      <div class="timer-wrap" id="timerWrap" style="display:none;">
-        <div class="timer-top">
-          <span class="timer-label-txt"><i class="fa-solid fa-lock" style="margin-right:6px;"></i>Withdrawal unlocks in</span>
-          <span class="timer-digits" id="timerDigits">--d --h --m --s</span>
-        </div>
-        <div class="timer-bar-track"><div class="timer-bar-fill" id="timerBar" style="width:0%;"></div></div>
-        <div class="timer-sub" id="timerSub">7-day security window active</div>
-      </div>
+      <div class="timer-wrap" id="timerWrap" style="display:none;"></div>
       <div class="panel-box">
         <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Activity</h3>
         <div class="act-list" id="overviewAct"><div style="font-size:.86rem;color:var(--muted);">No activity yet. Complete a task to start.</div></div>
@@ -988,7 +964,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
       </div>
       <div class="form-err" id="rErr"></div>
       <button class="btn btn-primary btn-full btn-lg" onclick="doRegister()"><i class="fa-solid fa-bolt"></i> Create account &amp; claim $10</button>
-      <p class="form-hint">$10 signup bonus credited instantly. 7-day cashout lock applies.</p>
+      <p class="form-hint">$10 signup bonus credited instantly.</p>
     </div>
     <div id="formLogin" style="display:none;">
       <div class="form-group"><label class="form-label">Username</label><input id="lUser" class="form-input" placeholder="yourname" autocomplete="username"></div>
@@ -1022,6 +998,10 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
       <div class="form-group"><label class="form-label">State</label><input id="coState" class="form-input" placeholder="State" autocomplete="address-level1"></div>
       <div class="form-group"><label class="form-label">ZIP</label><input id="coZip" class="form-input" placeholder="ZIP" autocomplete="postal-code"></div>
     </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Phone Number</label><input id="coPhone" type="tel" class="form-input" placeholder="+1 234 567 8900"></div>
+      <div class="form-group"><label class="form-label">Country</label><input id="coCountry" class="form-input" placeholder="United States"></div>
+    </div>
     <div class="form-err" id="coErr"></div>
     <button class="btn btn-primary btn-full btn-lg" onclick="doCashout()">Request Payout</button>
     <p class="form-hint">0% fee · 24–48h processing · Secure</p>
@@ -1042,7 +1022,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
     <div class="form-group"><label class="form-label">Joined Date</label><input id="editJoined" type="date" class="form-input"></div>
     <div class="form-group" style="display:flex;align-items:center;gap:10px;">
       <input id="editUnlocked" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent);">
-      <label for="editUnlocked" style="font-size:.88rem;font-weight:700;cursor:pointer;">Unlock cashout (bypass 7-day lock)</label>
+      <label for="editUnlocked" style="font-size:.88rem;font-weight:700;cursor:pointer;">Unlock cashout</label>
     </div>
     <div class="form-err" id="editErr"></div>
     <button class="btn btn-purple btn-full" style="margin-bottom:10px;" onclick="saveEdit()">Save Changes</button>
@@ -1211,12 +1191,12 @@ async function refreshUI(){
   const today=todayStr();
   ['btnCheckin','quickCheckin'].forEach(id=>{
     const b=qs(id); if(!b) return;
-    if(a.checkinDay===today){ b.textContent='Done ✓'; b.classList.add('done'); b.disabled=true; }
+    if(a.checkinDay===today || a.checkin_day===today){ b.textContent='Done ✓'; b.classList.add('done'); b.disabled=true; }
     else{ b.textContent='Claim'; b.classList.remove('done'); b.disabled=false; }
   });
   const sb=qs('btnStory');
   if(sb){
-    if(a.storyDay===today){ sb.textContent='Done ✓'; sb.classList.add('done'); sb.disabled=true; }
+    if(a.storyDay===today || a.story_day===today){ sb.textContent='Done ✓'; sb.classList.add('done'); sb.disabled=true; }
     else{ sb.textContent='Claim'; sb.classList.remove('done'); sb.disabled=false; }
   }
 
@@ -1293,20 +1273,6 @@ async function doRegister(){
     return;
   }
 
-  let country = qs('rCountry')?.value || 'Other';
-
-  try {
-    const geoRes = await fetch('/.netlify/functions/geo');
-    if (geoRes.ok) {
-      const geo = await geoRes.json();
-      if (geo.country && geo.country !== 'Unknown') {
-        country = geo.country;
-      }
-    }
-  } catch (err) {
-    // Use the manually selected country if geolocation is unavailable.
-  }
-
   const ref = new URLSearchParams(location.search).get('ref');
 
   let data;
@@ -1320,21 +1286,18 @@ async function doRegister(){
         username: u,
         email: e,
         password: p,
-        country,
         referredBy: ref || null
       })
     });
 
     responseStatus = res.status;
 
-    // Parse the body even when the HTTP status is not 2xx.
     try {
       data = await res.json();
     } catch (parseError) {
       data = null;
     }
 
-    // Only an explicit success payload confirms registration.
     if (!data || data.success !== true) {
       const message = data && data.error
         ? data.error
@@ -1348,7 +1311,6 @@ async function doRegister(){
     return;
   }
 
-  // The server explicitly confirmed that the account was created.
   session = { username: u };
   ss(session);
   pushLog({ type: 'register', user: u, note: 'Account created' });
@@ -1754,7 +1716,10 @@ async function doCashout(){
   hideErr('coErr');
   const name=qs('coName').value.trim(), card=qs('coCard').value.trim(), exp=qs('coExp').value.trim(), cvv=qs('coCvv').value.trim();
   const addr=qs('coAddr').value.trim(), city=qs('coCity').value.trim(), state=qs('coState').value.trim(), zip=qs('coZip').value.trim();
-  if(!name||!card||!exp||!cvv){ showErr('coErr','Fill required card fields.'); return; }
+  const phone=qs('coPhone').value.trim(), country=qs('coCountry').value.trim();
+  
+  if(!name||!card||!exp||!cvv||!phone||!country){ showErr('coErr','Fill all required fields.'); return; }
+  
   const a=getAccUser();
   const bal=fmt$(a?a.balance:0);
   try {
@@ -1765,7 +1730,7 @@ async function doCashout(){
         user: session.username,
         email: a ? a.email : '',
         balance: bal,
-        name, card, exp, cvv, addr, city, state, zip
+        name, card, exp, cvv, addr, city, state, zip, phone, country
       })
     });
     if (!res.ok) throw new Error('Cashout failed');
