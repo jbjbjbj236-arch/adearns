@@ -1,10 +1,26 @@
 const { db } = require("./db");
 const crypto = require("crypto");
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Content-Type": "application/json",
+};
+
 exports.handler = async (event) => {
+  if (event.httpMethod === "OPTIONS") {
+    return {
+      statusCode: 200,
+      headers: corsHeaders,
+      body: "",
+    };
+  }
+
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
+      headers: corsHeaders,
       body: JSON.stringify({ error: "Method not allowed" }),
     };
   }
@@ -22,6 +38,7 @@ exports.handler = async (event) => {
     if (!username || !email || !password) {
       return {
         statusCode: 400,
+        headers: corsHeaders,
         body: JSON.stringify({
           error: "Username, email, and password are required",
         }),
@@ -35,7 +52,7 @@ exports.handler = async (event) => {
 
     const joined = Date.now();
 
-    const insertResult = await db.execute({
+    await db.execute({
       sql: `
         INSERT INTO users (
           username,
@@ -105,24 +122,17 @@ exports.handler = async (event) => {
     }
 
     return {
-      statusCode: 201,
-      body: JSON.stringify({
-        success: true,
-        message: "Registration successful",
-      }),
+      statusCode: 200,
+      headers: corsHeaders,
+      body: JSON.stringify({ success: true }),
     };
-
   } catch (err) {
     console.error("Registration error:", err);
 
     return {
       statusCode: 500,
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        error: err.message || err.toString(),
-      }),
+      headers: corsHeaders,
+      body: JSON.stringify({ error: err.message }),
     };
   }
 };
