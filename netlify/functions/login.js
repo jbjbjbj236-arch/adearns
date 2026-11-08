@@ -1,38 +1,48 @@
-const { db } = require("./db");
-const crypto = require("crypto");
-const headers = { "Content-Type": "application/json" };
+import bcrypt from "bcryptjs";
+import { db, formatUser } from "./db.js";
 
-exports.handler = async (event) => {
+export const handler = async (event) => {
   if (event.httpMethod !== "POST") {
-    return { statusCode: 405, headers, body: JSON.stringify({ error: "Method not allowed" }) };
+    return { statusCode: 405, body: JSON.stringify({ error: "Method not allowed" }) };
   }
 
+  let body;
   try {
-    const { username, password } = JSON.parse(event.body || "{}");
-    if (!username || !password) return { statusCode: 400, headers, body: JSON.stringify({ error: "Missing fields" }) };
-
-    const hashedPassword = crypto.createHash('sha256').update(password).digest('hex');
-
-    const result = await db.execute({
-      sql: "SELECT * FROM users WHERE username = ? LIMIT 1",
-      args: [String(username)]
-    });
-
-    const user = result.rows[0];
-    if (!user || user.password !== hashedPassword) {
-      return { statusCode: 401, headers, body: JSON.stringify({ error: "Wrong credentials" }) };
-    }
-
-    // Parse the JSON fields before sending to frontend
-    const safeUser = { ...user };
-    delete safeUser.password;
-    safeUser.watchedAds = JSON.parse(safeUser.watched_ads || "{}");
-    safeUser.orders = JSON.parse(safeUser.orders || "[]");
-    safeUser.referrals = JSON.parse(safeUser.referrals || "[]");
-
-    return { statusCode: 200, headers, body: JSON.stringify({ ok: true, user: safeUser }) };
-  } catch (err) {
-    console.error("Login error:", err);
-    return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
+    body = JSON.parse(event.body ?? "{}");
+  } catch {
+    return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON body" }) };
   }
+
+  const { username, password } = body;
+
+  if (!username || !password) {
+    return {
+      statusCode: 400,
+      body: JSON.stringify({ error: "username and password are required" }),
+    };
+  }
+
+  const result = await db.execute({
+    sql: "SELECT * FROM users WHERE username = ?",
+    args: [username],
+  });
+
+  if (result.rows.length === 0) {
+    return { statusCode: 401, body: JSON.stringify({ error: "Invalid credentials" }) };
+  }
+
+  const user = formatUser(result.rows[0]);
+
+  const passwordMatch = await bcrypt.compare(password, user.password);
+  if (!passwordMatch) {
+    return { statusCode: 401, body: JSON.stringify({ error: "Invalid credentials" }) };
+  }
+
+  delete user.password;
+
+  return {
+    statusCode: 200,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ success: true, user }),
+  };
 };
