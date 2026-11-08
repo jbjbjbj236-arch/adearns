@@ -1,50 +1,60 @@
-const { db } = require("./db");
-const crypto = require("crypto");
+import bcrypt from "bcryptjs";
+import { db, formatUser } from "./db.js";
 
-const headers = { "Content-Type": "application/json" };
-
-exports.handler = async (event) => {
+export const handler = async (event) => {
   if (event.httpMethod !== "POST") {
-    return { statusCode: 405, headers, body: JSON.stringify({ error: "Method not allowed" }) };
+    return { statusCode: 405, body: JSON.stringify({ error: "Method not allowed" }) };
   }
 
+  let body;
   try {
-    const { username, email, password, phone, country, referredBy } = JSON.parse(event.body || "{}");
-
-    if (!username || !email || !password) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: "Missing required fields" }) };
-    }
-
-    const cleanUser = String(username).trim();
-    const cleanEmail = String(email).trim().toLowerCase();
-
-    // Using SHA-256 as you had it before
-    const hashedPassword = crypto.createHash('sha256').update(password).digest('hex');
-    const joined = Date.now();
-
-    await db.execute({
-      sql: `INSERT INTO users (username, email, password, balance, country, phone, joined, unlocked, watched_ads, referrals, orders) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [
-        cleanUser, cleanEmail, hashedPassword, 10.00, 
-        String(country || "Other"), String(phone || ""), 
-        joined, 0, "{}", "[]", "[]"
-      ],
-    });
-
-    // Referral bonus
-    if (referredBy && referredBy !== cleanUser) {
-      await db.execute({
-        sql: `UPDATE users SET balance = balance + 10.00 WHERE username = ?`,
-        args: [String(referredBy)],
-      });
-    }
-
-    return { statusCode: 200, headers, body: JSON.stringify({ success: true }) };
-  } catch (err) {
-    console.error("Register error:", err);
-    if (err.message.includes("UNIQUE constraint failed")) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: "Username or email already taken" }) };
-    }
-    return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
+    body = JSON.parse(event.body ?? "{}");
+  } catch {
+    return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON body" }) };
   }
+
+  const { username, password } = body;
+
+  if (!username || !password) {
+    return {
+      statusCode: 400,
+      body: JSON.stringify({ error: "username and password are required" }),
+    };
+  }
+
+  // Check for existing user
+  const existing = await db.execute({
+    sql: "SELECT id FROM users WHERE username = ?",
+    args: [username],
+  });
+
+  if (existing.rows.length > 0) {
+    return { statusCode: 409, body: JSON.stringify({ error: "Username already taken" }) };
+  }
+
+  const hashed = await bcrypt.hash(password, 10);
+
+  const referral_code = Math.random().toString(36).slice(2, 8).toUpperCase();
+
+  await db.execute({
+    sql: `INSERT INTO users
+            (username, password, balance, watched_ads, orders, referrals, referral_code)
+          VALUES (?, ?, 0, '[]', '[]', '[]', ?)`,
+    args: [username, hashed, referral_code],
+  });
+
+  const result = await db.execute({
+    sql: "SELECT * FROM users WHERE username = ?",
+    args: [username],
+  });
+
+  const user = formatUser(result.rows[0]);
+  // Never send password hash to frontend
+  delete user.password;
+
+  return {
+    statusCode: 200,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ success: true, user }),
+  };
 };
