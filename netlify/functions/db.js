@@ -13,7 +13,6 @@ export const db = createClient({
  */
 export function formatUser(row) {
   return {
-    id:           row.id,
     username:     row.username,
     password:     row.password,
     balance:      row.balance ?? 0,
