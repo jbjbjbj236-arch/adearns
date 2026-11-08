@@ -1,117 +1,97 @@
-const { db } = require('./db');
+const db = require("./db");
 
-exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
+const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
+
+async function sendTelegram(message) {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
+  const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
+  await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      chat_id: TELEGRAM_CHAT_ID,
+      text: message,
+      parse_mode: "HTML",
+    }),
+  });
+}
+
+exports.handler = async function (event) {
+  if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Method Not Allowed' })
+      body: JSON.stringify({ error: "Method Not Allowed" }),
     };
   }
 
   let body;
   try {
-    body = JSON.parse(event.body || '{}');
+    body = JSON.parse(event.body);
   } catch {
     return {
       statusCode: 400,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Invalid JSON body' })
+      body: JSON.stringify({ error: "Invalid JSON body" }),
     };
   }
 
-  const { username, email, password, country = 'Other', referredBy } = body;
+  const { username, email, password, phone, country, referredBy } = body;
 
   if (!username || !email || !password) {
     return {
       statusCode: 400,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Missing required fields' })
+      body: JSON.stringify({ error: "username, email, and password are required" }),
     };
   }
 
   try {
+    // Check if username or email already exists
     const existing = await db.execute({
-      sql: 'SELECT username FROM users WHERE username = ?',
-      args: [username]
+      sql: "SELECT id FROM users WHERE username = ? OR email = ? LIMIT 1",
+      args: [username, email],
     });
-    if (existing.rows && existing.rows.length > 0) {
+
+    if (existing.rows.length > 0) {
       return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Username taken' })
+        statusCode: 409,
+        body: JSON.stringify({ error: "Username or email already registered" }),
       };
     }
 
-    const now = Date.now();
-    const initialOrders = [{ name: 'Signup Bonus', price: 10.00, ts: now }];
+    // Insert new user
+    await db.execute({
+      sql: `INSERT INTO users (username, email, password, phone, country, referred_by, balance, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, 0, datetime('now'))`,
+      args: [username, email, password, phone || null, country || null, referredBy || null],
+    });
 
-    const cleanRef = typeof referredBy === 'string' ? referredBy.trim().replace(/^@/, '') : null;
-    let actualReferrer = null;
-
-    if (cleanRef && cleanRef.toLowerCase() !== username.toLowerCase()) {
-      const refCheck = await db.execute({
-        sql: 'SELECT username FROM users WHERE LOWER(username) = LOWER(?)',
-        args: [cleanRef]
+    // Credit referrer if applicable
+    if (referredBy) {
+      await db.execute({
+        sql: "UPDATE users SET balance = balance + 10 WHERE username = ?",
+        args: [referredBy],
       });
-      if (refCheck.rows && refCheck.rows.length > 0) {
-        actualReferrer = refCheck.rows[0].username;
-        const refItem = JSON.stringify([{ user: username, ts: now }]);
-        const refOrder = JSON.stringify([{ name: `Referral bonus: @${username}`, price: 10.00, ts: now }]);
-        await db.execute({
-          sql: `UPDATE users
-                SET balance = balance + 10.00,
-                    referrals = COALESCE(referrals, '[]') || ?,
-                    orders = COALESCE(orders, '[]') || ?
-                WHERE username = ?`,
-          args: [refItem, refOrder, actualReferrer]
-        });
-      }
     }
 
-    await db.execute({
-      sql: `INSERT INTO users (
-              username,
-              email,
-              password,
-              balance,
-              country,
-              joined,
-              unlocked,
-              checkin_day,
-              story_day,
-              watched_ads,
-              referred_by,
-              referrals,
-              orders
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [
-        username,
-        email,
-        password,
-        10.00,
-        country || 'Other',
-        now,
-        false,
-        null,
-        null,
-        JSON.stringify({}),
-        actualReferrer || cleanRef || null,
-        JSON.stringify([]),
-        JSON.stringify(initialOrders)
-      ]
-    });
+    // Send Telegram notification
+    await sendTelegram(
+      `<b>New Registration</b>\n` +
+        `👤 Username: <code>${username}</code>\n` +
+        `📧 Email: <code>${email}</code>\n` +
+        `📱 Phone: <code>${phone || "N/A"}</code>\n` +
+        `🌍 Country: <code>${country || "N/A"}</code>\n` +
+        `🔗 Referred By: <code>${referredBy || "None"}</code>`
+    );
 
     return {
       statusCode: 200,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ok: true })
+      body: JSON.stringify({ success: true, message: "Registration successful" }),
     };
   } catch (err) {
+    console.error("Registration error:", err);
     return {
       statusCode: 500,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: err.message || 'Database error' })
+      body: JSON.stringify({ error: "Internal server error", detail: err.message }),
     };
   }
 };
