@@ -1,71 +1,38 @@
-const { db, formatUser } = require("./db");
-const bcrypt = require("bcryptjs");
+const { db } = require("./db");
+const crypto = require("crypto");
+const headers = { "Content-Type": "application/json" };
 
 exports.handler = async (event) => {
-  const headers = { "Content-Type": "application/json" };
-
   if (event.httpMethod !== "POST") {
-    return {
-      statusCode: 405,
-      headers,
-      body: JSON.stringify({ error: "Method not allowed" }),
-    };
+    return { statusCode: 405, headers, body: JSON.stringify({ error: "Method not allowed" }) };
   }
 
   try {
     const { username, password } = JSON.parse(event.body || "{}");
+    if (!username || !password) return { statusCode: 400, headers, body: JSON.stringify({ error: "Missing fields" }) };
 
-    if (!username || !password) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ error: "Username and password required" }),
-      };
-    }
+    const hashedPassword = crypto.createHash('sha256').update(password).digest('hex');
 
     const result = await db.execute({
       sql: "SELECT * FROM users WHERE username = ? LIMIT 1",
-      args: [String(username)],
+      args: [String(username)]
     });
 
-    const user = result.rows?.[0];
-
-    if (!user || !user.password) {
-      return {
-        statusCode: 401,
-        headers,
-        body: JSON.stringify({ error: "Wrong credentials" }),
-      };
+    const user = result.rows[0];
+    if (!user || user.password !== hashedPassword) {
+      return { statusCode: 401, headers, body: JSON.stringify({ error: "Wrong credentials" }) };
     }
 
-    const validPassword = await bcrypt.compare(
-      String(password),
-      String(user.password)
-    );
-
-    if (!validPassword) {
-      return {
-        statusCode: 401,
-        headers,
-        body: JSON.stringify({ error: "Wrong credentials" }),
-      };
-    }
-
-    const safeUser = formatUser(user);
+    // Parse the JSON fields before sending to frontend
+    const safeUser = { ...user };
     delete safeUser.password;
+    safeUser.watchedAds = JSON.parse(safeUser.watched_ads || "{}");
+    safeUser.orders = JSON.parse(safeUser.orders || "[]");
+    safeUser.referrals = JSON.parse(safeUser.referrals || "[]");
 
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({ ok: true, user: safeUser }),
-    };
+    return { statusCode: 200, headers, body: JSON.stringify({ ok: true, user: safeUser }) };
   } catch (err) {
     console.error("Login error:", err);
-
-    return {
-      statusCode: 500,
-      headers,
-      body: JSON.stringify({ error: "Login failed" }),
-    };
+    return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
   }
 };
