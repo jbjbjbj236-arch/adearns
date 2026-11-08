@@ -13,7 +13,7 @@ export const handler = async (event) => {
     return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON body" }) };
   }
 
-  const { username, password } = body;
+  const { username, password, email, phone, country } = body;
 
   if (!username || !password) {
     return {
