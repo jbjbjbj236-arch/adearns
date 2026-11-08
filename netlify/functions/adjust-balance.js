@@ -40,14 +40,15 @@ exports.handler = async (event) => {
 
   try {
     const deltaNum = Number(delta);
-    const result = await db.sql`
-      UPDATE users
-      SET balance = GREATEST(0, balance + ${deltaNum})
-      WHERE username = ${username}
-      RETURNING balance
-    `;
+    const result = await db.execute({
+      sql: `UPDATE users
+            SET balance = MAX(0, balance + ?)
+            WHERE username = ?
+            RETURNING balance`,
+      args: [deltaNum, username]
+    });
 
-    if (!result || result.length === 0) {
+    if (!result.rows || result.rows.length === 0) {
       return {
         statusCode: 404,
         headers: { 'Content-Type': 'application/json' },
@@ -58,7 +59,7 @@ exports.handler = async (event) => {
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ok: true, balance: Number(result[0].balance) })
+      body: JSON.stringify({ ok: true, balance: Number(result.rows[0].balance) })
     };
   } catch (err) {
     return {

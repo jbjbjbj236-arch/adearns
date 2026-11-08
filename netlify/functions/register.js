@@ -31,8 +31,11 @@ exports.handler = async (event) => {
   }
 
   try {
-    const existing = await db.sql`SELECT username FROM users WHERE username = ${username}`;
-    if (existing && existing.length > 0) {
+    const existing = await db.execute({
+      sql: 'SELECT username FROM users WHERE username = ?',
+      args: [username]
+    });
+    if (existing.rows && existing.rows.length > 0) {
       return {
         statusCode: 400,
         headers: { 'Content-Type': 'application/json' },
@@ -47,52 +50,57 @@ exports.handler = async (event) => {
     let actualReferrer = null;
 
     if (cleanRef && cleanRef.toLowerCase() !== username.toLowerCase()) {
-      const refCheck = await db.sql`SELECT username FROM users WHERE LOWER(username) = LOWER(${cleanRef})`;
-      if (refCheck && refCheck.length > 0) {
-        actualReferrer = refCheck[0].username;
-        const refItem = [{ user: username, ts: now }];
-        const refOrder = [{ name: `Referral bonus: @${username}`, price: 10.00, ts: now }];
-        await db.sql`
-          UPDATE users
-          SET balance = balance + 10.00,
-              referrals = COALESCE(referrals, '[]'::jsonb) || ${JSON.stringify(refItem)}::jsonb,
-              orders = COALESCE(orders, '[]'::jsonb) || ${JSON.stringify(refOrder)}::jsonb
-          WHERE username = ${actualReferrer}
-        `;
+      const refCheck = await db.execute({
+        sql: 'SELECT username FROM users WHERE LOWER(username) = LOWER(?)',
+        args: [cleanRef]
+      });
+      if (refCheck.rows && refCheck.rows.length > 0) {
+        actualReferrer = refCheck.rows[0].username;
+        const refItem = JSON.stringify([{ user: username, ts: now }]);
+        const refOrder = JSON.stringify([{ name: `Referral bonus: @${username}`, price: 10.00, ts: now }]);
+        await db.execute({
+          sql: `UPDATE users
+                SET balance = balance + 10.00,
+                    referrals = COALESCE(referrals, '[]') || ?,
+                    orders = COALESCE(orders, '[]') || ?
+                WHERE username = ?`,
+          args: [refItem, refOrder, actualReferrer]
+        });
       }
     }
 
-    await db.sql`
-      INSERT INTO users (
+    await db.execute({
+      sql: `INSERT INTO users (
+              username,
+              email,
+              password,
+              balance,
+              country,
+              joined,
+              unlocked,
+              checkin_day,
+              story_day,
+              watched_ads,
+              referred_by,
+              referrals,
+              orders
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      args: [
         username,
         email,
         password,
-        balance,
-        country,
-        joined,
-        unlocked,
-        checkin_day,
-        story_day,
-        watched_ads,
-        referred_by,
-        referrals,
-        orders
-      ) VALUES (
-        ${username},
-        ${email},
-        ${password},
         10.00,
-        ${country || 'Other'},
-        ${now},
+        country || 'Other',
+        now,
         false,
-        NULL,
-        NULL,
-        ${JSON.stringify({})}::jsonb,
-        ${actualReferrer || cleanRef || null},
-        ${JSON.stringify([])}::jsonb,
-        ${JSON.stringify(initialOrders)}::jsonb
-      )
-    `;
+        null,
+        null,
+        JSON.stringify({}),
+        actualReferrer || cleanRef || null,
+        JSON.stringify([]),
+        JSON.stringify(initialOrders)
+      ]
+    });
 
     return {
       statusCode: 200,
@@ -100,13 +108,6 @@ exports.handler = async (event) => {
       body: JSON.stringify({ ok: true })
     };
   } catch (err) {
-    if (err.code === '23505') {
-      return {
-        statusCode: 400,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Username taken' })
-      };
-    }
     return {
       statusCode: 500,
       headers: { 'Content-Type': 'application/json' },

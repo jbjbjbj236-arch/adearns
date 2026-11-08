@@ -1,4 +1,23 @@
-const { db, formatUser } = require('./db');
+const { db } = require('./db');
+
+function formatUser(row) {
+  if (!row) return null;
+  const parse = (v, d) => (typeof v === 'string' ? JSON.parse(v) : (v || d));
+  return {
+    username: row.username,
+    email: row.email,
+    balance: Number(row.balance || 0),
+    country: row.country || 'Other',
+    joined: Number(row.joined),
+    unlocked: Boolean(row.unlocked),
+    checkinDay: row.checkin_day || null,
+    storyDay: row.story_day || null,
+    watchedAds: parse(row.watched_ads, {}),
+    referredBy: row.referred_by || null,
+    referrals: parse(row.referrals, []),
+    orders: parse(row.orders, [])
+  };
+}
 
 const allowedCols = {
   balance: 'balance',
@@ -18,6 +37,8 @@ const allowedCols = {
   referrals: 'referrals',
   orders: 'orders'
 };
+
+const jsonCols = ['watched_ads', 'referrals', 'orders'];
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -50,7 +71,10 @@ exports.handler = async (event) => {
 
   try {
     if (updates.delete === true) {
-      await db.sql`DELETE FROM users WHERE username = ${username}`;
+      await db.execute({
+        sql: 'DELETE FROM users WHERE username = ?',
+        args: [username]
+      });
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
@@ -60,26 +84,22 @@ exports.handler = async (event) => {
 
     const setClauses = [];
     const values = [];
-    let idx = 1;
     const seenCols = new Set();
 
     for (const [key, rawVal] of Object.entries(updates)) {
       const col = allowedCols[key];
       if (!col || seenCols.has(col)) continue;
       seenCols.add(col);
-
-      if (['watched_ads', 'referrals', 'orders'].includes(col)) {
-        setClauses.push(`"${col}" = $${idx++}::jsonb`);
-        values.push(typeof rawVal === 'string' ? rawVal : JSON.stringify(rawVal));
-      } else {
-        setClauses.push(`"${col}" = $${idx++}`);
-        values.push(rawVal);
-      }
+      values.push(jsonCols.includes(col) ? JSON.stringify(rawVal) : rawVal);
+      setClauses.push(`"${col}" = ?`);
     }
 
     if (setClauses.length === 0) {
-      const current = await db.sql`SELECT * FROM users WHERE username = ${username}`;
-      if (!current || current.length === 0) {
+      const current = await db.execute({
+        sql: 'SELECT * FROM users WHERE username = ?',
+        args: [username]
+      });
+      if (!current.rows || current.rows.length === 0) {
         return {
           statusCode: 404,
           headers: { 'Content-Type': 'application/json' },
@@ -89,13 +109,15 @@ exports.handler = async (event) => {
       return {
         statusCode: 200,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ok: true, user: formatUser(current[0]) })
+        body: JSON.stringify({ ok: true, user: formatUser(current.rows[0]) })
       };
     }
 
     values.push(username);
-    const query = `UPDATE users SET ${setClauses.join(', ')} WHERE username = $${idx} RETURNING *`;
-    const result = await db.pool.query(query, values);
+    const result = await db.execute({
+      sql: `UPDATE users SET ${setClauses.join(', ')} WHERE username = ? RETURNING *`,
+      args: values
+    });
 
     if (!result.rows || result.rows.length === 0) {
       return {

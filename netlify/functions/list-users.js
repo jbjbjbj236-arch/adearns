@@ -1,4 +1,23 @@
-const { db, formatUser } = require('./db');
+const { db } = require('./db');
+
+function formatUser(row) {
+  if (!row) return null;
+  const parse = (v, d) => (typeof v === 'string' ? JSON.parse(v) : (v || d));
+  return {
+    username: row.username,
+    email: row.email,
+    balance: Number(row.balance || 0),
+    country: row.country || 'Other',
+    joined: Number(row.joined),
+    unlocked: Boolean(row.unlocked),
+    checkinDay: row.checkin_day || null,
+    storyDay: row.story_day || null,
+    watchedAds: parse(row.watched_ads, {}),
+    referredBy: row.referred_by || null,
+    referrals: parse(row.referrals, []),
+    orders: parse(row.orders, [])
+  };
+}
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'GET') {
@@ -21,14 +40,20 @@ exports.handler = async (event) => {
   const country = event.queryStringParameters && event.queryStringParameters.country;
 
   try {
-    let rows;
+    let result;
     if (country) {
-      rows = await db.sql`SELECT * FROM users WHERE country = ${country} ORDER BY joined DESC`;
+      result = await db.execute({
+        sql: 'SELECT * FROM users WHERE country = ? ORDER BY joined DESC',
+        args: [country]
+      });
     } else {
-      rows = await db.sql`SELECT * FROM users ORDER BY joined DESC`;
+      result = await db.execute({
+        sql: 'SELECT * FROM users ORDER BY joined DESC',
+        args: []
+      });
     }
 
-    const users = (rows || []).map(formatUser);
+    const users = (result.rows || []).map(formatUser);
 
     return {
       statusCode: 200,
