@@ -1,8 +1,9 @@
 {
-  "name": "adearn",
+  "name": "adearn,
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "@libsql/client": "^0.14.0"
+    "@libsql/client": "^0.14.0",
+    "@libsql/linux-x64-gnu": "^0.4.7"
   }
 }
