@@ -38,9 +38,9 @@ export const handler = async (event) => {
 
   await db.execute({
     sql: `INSERT INTO users
-            (username, password, balance, watched_ads, orders, referrals, referral_code)
-          VALUES (?, ?, 0, '[]', '[]', '[]', ?)`,
-    args: [username, hashed, referral_code],
+            (username, email, password, phone, country, balance, watched_ads, orders, referrals, referral_code)
+          VALUES (?, ?, ?, ?, ?, 0, '[]', '[]', '[]', ?)`,
+    args: [username, email, hashed, phone, country, referral_code],
   });
 
   const result = await db.execute({
