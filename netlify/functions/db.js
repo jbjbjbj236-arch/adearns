@@ -1,4 +1,3 @@
-
 const { createClient } = require("@libsql/client");
 
 const db = createClient({
@@ -6,47 +5,34 @@ const db = createClient({
   authToken: process.env.TURSO_AUTH_TOKEN,
 });
 
-// Force schema creation on startup
-async function initDB() {
+function parseJSON(value, fallback) {
+  if (value == null || value === "") {
+    return fallback;
+  }
+
+  if (typeof value !== "string") {
+    return value;
+  }
+
   try {
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS users (
-        username TEXT PRIMARY KEY,
-        email TEXT NOT NULL,
-        password TEXT NOT NULL,
-        balance REAL NOT NULL DEFAULT 0,
-        country TEXT DEFAULT 'Other',
-        phone TEXT,
-        joined INTEGER NOT NULL,
-        unlocked INTEGER NOT NULL DEFAULT 0,
-        checkin_day TEXT,
-        story_day TEXT,
-        watched_ads TEXT DEFAULT '{}',
-        referred_by TEXT,
-        referrals TEXT DEFAULT '[]',
-        orders TEXT DEFAULT '[]'
-      );
-    `);
-
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS cashouts (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT NOT NULL,
-        amount REAL NOT NULL,
-        payout_details TEXT NOT NULL,
-        phone TEXT,
-        country TEXT,
-        status TEXT DEFAULT 'pending',
-        created_at INTEGER NOT NULL
-      );
-    `);
-
-    console.log("Database tables initialized successfully.");
-  } catch (err) {
-    console.error("Database init error:", err);
+    return JSON.parse(value);
+  } catch {
+    return fallback;
   }
 }
 
-initDB();
+function formatUser(row) {
+  if (!row) return null;
 
-module.exports = { db };
+  return {
+    ...row,
+    watched_ads: parseJSON(row.watched_ads, {}),
+    orders: parseJSON(row.orders, []),
+    referrals: parseJSON(row.referrals, []),
+    unlocked: Number(row.unlocked) === 1 ? 1 : 0,
+    balance: Number(row.balance ?? 0),
+    joined: Number(row.joined ?? 0),
+  };
+}
+
+module.exports = { db, formatUser };
