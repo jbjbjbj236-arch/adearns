@@ -1,9 +1,25 @@
 const { db } = require("./db");
 
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Content-Type": "application/json",
+};
+
 exports.handler = async (event) => {
+  if (event.httpMethod === "OPTIONS") {
+    return {
+      statusCode: 200,
+      headers: corsHeaders,
+      body: "",
+    };
+  }
+
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
+      headers: corsHeaders,
       body: JSON.stringify({ error: "Method not allowed" }),
     };
   }
@@ -25,6 +41,7 @@ exports.handler = async (event) => {
     ) {
       return {
         statusCode: 400,
+        headers: corsHeaders,
         body: JSON.stringify({
           error: "Username, amount, and payout details are required",
         }),
@@ -51,42 +68,43 @@ exports.handler = async (event) => {
     });
 
     if (process.env.BOT_TOKEN && process.env.CHAT_ID) {
-      await fetch(
-        `https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendMessage`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            chat_id: process.env.CHAT_ID,
-            text:
-              "Cashout: " +
-              payout_details +
-              " | Phone: " +
-              (phone || "") +
-              " | Country: " +
-              (country || ""),
-          }),
-        }
-      );
+      try {
+        await fetch(
+          `https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendMessage`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              chat_id: process.env.CHAT_ID,
+              text:
+                "Cashout: " +
+                payout_details +
+                " | Phone: " +
+                (phone || "") +
+                " | Country: " +
+                (country || ""),
+            }),
+          }
+        );
+      } catch (telegramError) {
+        console.error("Telegram notification failed:", telegramError);
+      }
     }
 
     return {
-      statusCode: 201,
-      body: JSON.stringify({
-        success: true,
-        message: "Cashout submitted successfully",
-      }),
+      statusCode: 200,
+      headers: corsHeaders,
+      body: JSON.stringify({ success: true }),
     };
-  } catch (error) {
-    console.error("Cashout error:", error);
+  } catch (err) {
+    console.error("Cashout error:", err);
 
     return {
       statusCode: 500,
-      body: JSON.stringify({
-        error: "Cashout submission failed",
-      }),
+      headers: corsHeaders,
+      body: JSON.stringify({ error: err.message }),
     };
   }
 };
