@@ -1,6 +1,9 @@
-const { getDatabase } = require('@netlify/database');
+const { createClient } = require('@libsql/client');
 
-const db = getDatabase({ connectionString: process.env.DATABASE_URL });
+const db = createClient({
+  url: process.env.TURSO_DATABASE_URL,
+  authToken: process.env.TURSO_AUTH_TOKEN
+});
 exports.db = db;
 
 exports.formatUser = function formatUser(row) {
@@ -14,10 +17,10 @@ exports.formatUser = function formatUser(row) {
     unlocked: Boolean(row.unlocked),
     checkinDay: row.checkin_day || null,
     storyDay: row.story_day || null,
-    watchedAds: typeof row.watched_ads === 'string' ? JSON.parse(row.watched_ads) : (row.watched_ads || {}),
+    watchedAds: typeof row.watched_ads === 'string' ? JSON.parse(row.watched_ads || '{}') : (row.watched_ads || {}),
     referredBy: row.referred_by || null,
-    referrals: typeof row.referrals === 'string' ? JSON.parse(row.referrals) : (row.referrals || []),
-    orders: typeof row.orders === 'string' ? JSON.parse(row.orders) : (row.orders || [])
+    referrals: typeof row.referrals === 'string' ? JSON.parse(row.referrals || '[]') : (row.referrals || []),
+    orders: typeof row.orders === 'string' ? JSON.parse(row.orders || '[]') : (row.orders || [])
   };
 };
 

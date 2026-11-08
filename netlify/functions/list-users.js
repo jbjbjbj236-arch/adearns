@@ -23,12 +23,20 @@ exports.handler = async (event) => {
   try {
     let rows;
     if (country) {
-      rows = await db.sql`SELECT * FROM users WHERE country = ${country} ORDER BY joined DESC`;
+      const result = await db.execute({
+        sql: 'SELECT * FROM users WHERE country = ? ORDER BY joined DESC',
+        args: [country]
+      });
+      rows = result.rows || [];
     } else {
-      rows = await db.sql`SELECT * FROM users ORDER BY joined DESC`;
+      const result = await db.execute({
+        sql: 'SELECT * FROM users ORDER BY joined DESC',
+        args: []
+      });
+      rows = result.rows || [];
     }
 
-    const users = (rows || []).map(formatUser);
+    const users = rows.map(formatUser);
 
     return {
       statusCode: 200,

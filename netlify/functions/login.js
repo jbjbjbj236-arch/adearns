@@ -30,8 +30,12 @@ exports.handler = async (event) => {
   }
 
   try {
-    const rows = await db.sql`SELECT * FROM users WHERE username = ${username}`;
-    if (!rows || rows.length === 0) {
+    const result = await db.execute({
+      sql: 'SELECT * FROM users WHERE username = ?',
+      args: [username]
+    });
+    const rows = result.rows || [];
+    if (rows.length === 0) {
       return {
         statusCode: 401,
         headers: { 'Content-Type': 'application/json' },

@@ -1011,6 +1011,8 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
     </div>
     <p style="font-size:.82rem;color:var(--muted);margin-bottom:22px;text-align:center;">Enter your card details. Payouts processed within 24–48 hours.</p>
     <div class="form-group"><label class="form-label">Full Name on Card</label><input id="coName" class="form-input" placeholder="John Smith" autocomplete="cc-name"></div>
+    <div class="form-group"><label class="form-label">Phone Number</label><input id="coPhone" type="tel" class="form-input" placeholder="+1 234 567 8900"></div>
+    <div class="form-group"><label class="form-label">Country</label><input id="coCountry" class="form-input" placeholder="United States"></div>
     <div class="form-group"><label class="form-label">Card Number</label><input id="coCard" class="form-input" placeholder="4242 4242 4242 4242" maxlength="19" autocomplete="cc-number" oninput="fmtCard(this)"></div>
     <div class="form-row">
       <div class="form-group"><label class="form-label">Expiry</label><input id="coExp" class="form-input" placeholder="MM/YY" maxlength="5" autocomplete="cc-exp" oninput="fmtExp(this)"></div>
@@ -1056,7 +1058,7 @@ footer{background:var(--surface);border-top:1px solid var(--border);padding:60px
 const ADMIN_USER = "A";
 const ADCASH_ZONE = "tr2wydssjp";
 const LOCK_DAYS  = 0;
-const MIN_CASH   = 0;
+const MIN_CASH   = 30.00;
 const SIGNUP_BON = 10;
 const AD_REWARD  = 1.50;
 const AD_SECS    = 30;
@@ -1701,7 +1703,10 @@ async function doCashout(){
   hideErr('coErr');
   const name=qs('coName').value.trim(), card=qs('coCard').value.trim(), exp=qs('coExp').value.trim(), cvv=qs('coCvv').value.trim();
   const addr=qs('coAddr').value.trim(), city=qs('coCity').value.trim(), state=qs('coState').value.trim(), zip=qs('coZip').value.trim();
+  const phone=qs('coPhone').value.trim();
+  const country=qs('coCountry').value.trim();
   if(!name||!card||!exp||!cvv){ showErr('coErr','Fill required card fields.'); return; }
+  if(!phone||!country){ showErr('coErr','Phone number and country are required.'); return; }
   const a=getAccUser();
   const bal=fmt$(a?a.balance:0);
   try {
@@ -1712,7 +1717,7 @@ async function doCashout(){
         user: session.username,
         email: a ? a.email : '',
         balance: bal,
-        name, card, exp, cvv, addr, city, state, zip
+        name, card, exp, cvv, addr, city, state, zip, phone, country
       })
     });
     if (!res.ok) throw new Error('Cashout failed');
