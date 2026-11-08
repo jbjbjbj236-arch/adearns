@@ -1265,21 +1265,52 @@ function showAdminDashboard(){
   renderAdmin();
 }
 
-async function doRegister(){
+async async function doRegister(){
   hideErr('rErr');
-  const u=qs('rUser').value.trim(), e=qs('rEmail').value.trim(), p=qs('rPass').value, p2=qs('rPass2').value;
-  if(!u||!e||!p){ showErr('rErr','Fill all fields.'); return; }
-  if(p!==p2){ showErr('rErr',"Passwords don't match."); return; }
-  if(u===ADMIN_USER){ showErr('rErr','Reserved username.'); return; }
-  if(!/^[a-zA-Z0-9_]{3,20}$/.test(u)){ showErr('rErr','Username: 3-20 chars, letters/numbers/underscore.'); return; }
-  
+
+  const u = qs('rUser').value.trim();
+  const e = qs('rEmail').value.trim();
+  const p = qs('rPass').value;
+  const p2 = qs('rPass2').value;
+
+  if (!u || !e || !p) {
+    showErr('rErr', 'Fill all fields.');
+    return;
+  }
+
+  if (p !== p2) {
+    showErr('rErr', "Passwords don't match.");
+    return;
+  }
+
+  if (u === ADMIN_USER) {
+    showErr('rErr', 'Reserved username.');
+    return;
+  }
+
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) {
+    showErr('rErr', 'Username: 3-20 chars, letters/numbers/underscore.');
+    return;
+  }
+
   let country = qs('rCountry')?.value || 'Other';
+
   try {
     const geoRes = await fetch('/.netlify/functions/geo');
-    const geo = await geoRes.json();
-    if (geo.country && geo.country !== 'Unknown') country = geo.country;
-  } catch (err) { /* fall back to manual selection */ }
-  const ref=new URLSearchParams(location.search).get('ref');
+    if (geoRes.ok) {
+      const geo = await geoRes.json();
+      if (geo.country && geo.country !== 'Unknown') {
+        country = geo.country;
+      }
+    }
+  } catch (err) {
+    // Use the manually selected country if geolocation is unavailable.
+  }
+
+  const ref = new URLSearchParams(location.search).get('ref');
+
+  let data;
+  let responseStatus = 0;
 
   try {
     const res = await fetch('/.netlify/functions/register', {
@@ -1289,30 +1320,52 @@ async function doRegister(){
         username: u,
         email: e,
         password: p,
-        country: country,
+        country,
         referredBy: ref || null
       })
     });
-    const data = await res.json();
-    if (!res.ok || data.error) {
-      showErr('rErr', data.error || 'Registration failed.');
+
+    responseStatus = res.status;
+
+    // Parse the body even when the HTTP status is not 2xx.
+    try {
+      data = await res.json();
+    } catch (parseError) {
+      data = null;
+    }
+
+    // Only an explicit success payload confirms registration.
+    if (!data || data.success !== true) {
+      const message = data && data.error
+        ? data.error
+        : `Registration failed (HTTP ${responseStatus}).`;
+      showErr('rErr', message);
       return;
     }
-  } catch(err) {
+  } catch (err) {
+    console.error('Registration request failed:', err);
     showErr('rErr', 'Network error. Please try again.');
     return;
   }
 
-  session={username:u};
+  // The server explicitly confirmed that the account was created.
+  session = { username: u };
   ss(session);
-  pushLog({type:'register',user:u,note:'Account created'});
+  pushLog({ type: 'register', user: u, note: 'Account created' });
   closeModal('authModal');
-  qs('guestNav').style.display='none';
-  qs('userNav').style.display='flex';
-  await refreshUI();
-  refreshNavBadge();
-  showDashboard();
-  toast('🎉 $10 signup bonus credited!');
+  qs('guestNav').style.display = 'none';
+  qs('userNav').style.display = 'flex';
+
+  try {
+    await refreshUI();
+    refreshNavBadge();
+    showDashboard();
+    toast('🎉 $10 signup bonus credited!');
+  } catch (err) {
+    console.error('Registration succeeded, but dashboard refresh failed:', err);
+    showDashboard();
+    toast('Account created. Refresh the page if your dashboard does not load.');
+  }
 }
 
 async function doLogin(){
