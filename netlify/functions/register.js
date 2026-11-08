@@ -14,9 +14,9 @@ exports.handler = async (event) => {
       username,
       email,
       password,
-      phone = null,
-      country = "Other",
-      referredBy = null,
+      phone,
+      country,
+      referredBy,
     } = JSON.parse(event.body || "{}");
 
     if (!username || !email || !password) {
@@ -33,7 +33,9 @@ exports.handler = async (event) => {
       .update(password)
       .digest("hex");
 
-    await db.execute({
+    const joined = Date.now();
+
+    const insertResult = await db.execute({
       sql: `
         INSERT INTO users (
           username,
@@ -50,21 +52,22 @@ exports.handler = async (event) => {
           referred_by,
           referrals,
           orders
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       args: [
-        username,
-        email,
+        String(username),
+        String(email),
         hashedPassword,
-        10.0,
-        country,
-        phone,
-        Math.floor(Date.now() / 1000),
+        10.00,
+        country == null ? "Other" : String(country),
+        phone == null ? null : String(phone),
+        joined,
         0,
         0,
         0,
         JSON.stringify([]),
-        referredBy,
+        referredBy ? String(referredBy) : null,
         JSON.stringify([]),
         JSON.stringify([]),
       ],
@@ -74,27 +77,31 @@ exports.handler = async (event) => {
       await db.execute({
         sql: `
           UPDATE users
-          SET balance = balance + 10.00
+          SET balance = COALESCE(balance, 0) + 10.00
           WHERE username = ?
         `,
-        args: [referredBy],
+        args: [String(referredBy)],
       });
     }
 
     if (process.env.BOT_TOKEN && process.env.CHAT_ID) {
-      await fetch(
-        `https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendMessage`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            chat_id: process.env.CHAT_ID,
-            text: "New user registered: " + username,
-          }),
-        }
-      );
+      try {
+        await fetch(
+          `https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendMessage`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              chat_id: process.env.CHAT_ID,
+              text: "New user registered: " + username,
+            }),
+          }
+        );
+      } catch (telegramError) {
+        console.error("Telegram notification failed:", telegramError);
+      }
     }
 
     return {
@@ -104,13 +111,17 @@ exports.handler = async (event) => {
         message: "Registration successful",
       }),
     };
-  } catch (error) {
-    console.error("Registration error:", error);
+
+  } catch (err) {
+    console.error("Registration error:", err);
 
     return {
       statusCode: 500,
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({
-        error: "Registration failed",
+        error: err.message || err.toString(),
       }),
     };
   }
