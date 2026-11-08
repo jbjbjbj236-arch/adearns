@@ -1252,10 +1252,6 @@ async function doRegister(){
   const e = qs('rEmail').value.trim();
   const p = qs('rPass').value;
   const p2 = qs('rPass2').value;
-  const phoneInput = qs('rPhone');
-  const countryInput = qs('rCountry');
-  const phone = phoneInput ? phoneInput.value.trim() : "";
-  const country = countryInput ? countryInput.value.trim() : "Other";
 
   if (!u || !e || !p) {
     showErr('rErr', 'Fill all fields.');
@@ -1290,8 +1286,6 @@ async function doRegister(){
         username: u,
         email: e,
         password: p,
-        phone: phone || "",
-        country: country || "Other",
         referredBy: ref || null
       })
     });
