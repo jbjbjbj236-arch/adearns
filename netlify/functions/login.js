@@ -1,64 +1,71 @@
-const { db, formatUser } = require('./db');
+const { db, formatUser } = require("./db");
+const bcrypt = require("bcryptjs");
 
 exports.handler = async (event) => {
-  if (event.httpMethod !== 'POST') {
+  const headers = { "Content-Type": "application/json" };
+
+  if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Method Not Allowed' })
-    };
-  }
-
-  let body;
-  try {
-    body = JSON.parse(event.body || '{}');
-  } catch {
-    return {
-      statusCode: 400,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Invalid JSON body' })
-    };
-  }
-
-  const { username, password } = body;
-  if (!username || !password) {
-    return {
-      statusCode: 400,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: 'Wrong credentials' })
+      headers,
+      body: JSON.stringify({ error: "Method not allowed" }),
     };
   }
 
   try {
-    const rows = await db.sql`SELECT * FROM users WHERE username = ${username}`;
-    if (!rows || rows.length === 0) {
+    const { username, password } = JSON.parse(event.body || "{}");
+
+    if (!username || !password) {
       return {
-        statusCode: 401,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Wrong credentials' })
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ error: "Username and password required" }),
       };
     }
 
-    const row = rows[0];
-    if (row.password !== password) {
+    const result = await db.execute({
+      sql: "SELECT * FROM users WHERE username = ? LIMIT 1",
+      args: [String(username)],
+    });
+
+    const user = result.rows?.[0];
+
+    if (!user || !user.password) {
       return {
         statusCode: 401,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ error: 'Wrong credentials' })
+        headers,
+        body: JSON.stringify({ error: "Wrong credentials" }),
       };
     }
 
-    const user = formatUser(row);
+    const validPassword = await bcrypt.compare(
+      String(password),
+      String(user.password)
+    );
+
+    if (!validPassword) {
+      return {
+        statusCode: 401,
+        headers,
+        body: JSON.stringify({ error: "Wrong credentials" }),
+      };
+    }
+
+    const safeUser = formatUser(user);
+    delete safeUser.password;
+
     return {
       statusCode: 200,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ok: true, user })
+      headers,
+      body: JSON.stringify({ ok: true, user: safeUser }),
     };
   } catch (err) {
+    console.error("Login error:", err);
+
     return {
       statusCode: 500,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ error: err.message || 'Database error' })
+      headers,
+      body: JSON.stringify({ error: "Login failed" }),
     };
   }
 };
